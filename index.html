@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>24 Días de Amor para Ti — Calendario de Adviento</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cormorant Garamond (elegante) y Plus Jakarta Sans (legible) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti para celebraciones al abrir regalos -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        burgundy: {
+                            800: '#6B1426',
+                            900: '#4A0B18',
+                            950: '#2E050D',
+                        },
+                        forest: {
+                            700: '#244A36',
+                            800: '#183626',
+                            900: '#0E2217',
+                        },
+                        gold: {
+                            300: '#F6E09E',
+                            400: '#E6C265',
+                            500: '#D4AF37',
+                            600: '#B08D22',
+                        },
+                        cream: {
+                            50: '#FDFBF7',
+                            100: '#F9F3E6',
+                            200: '#EFE3CA',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Estilos personalizados para animaciones de regalos, nieve y tarjetas */
+        body {
+            background: radial-gradient(circle at top center, #5E1121 0%, #3A0812 55%, #23040A 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Lienzo de nieve sutil de fondo */
+        #snowCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Animación sutil de latido y brillo para las cajas */
+        @keyframes floatGlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-4px); }
+        }
+
+        .gift-card {
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .gift-card:hover:not(.locked-card) {
+            transform: translateY(-6px) scale(1.02);
+            box-shadow: 0 18px 32px -8px rgba(0, 0, 0, 0.5), 0 0 20px rgba(212, 175, 55, 0.3);
+        }
+
+        .gift-card:active:not(.locked-card) {
+            transform: scale(0.97);
+        }
+
+        /* Animación de sacudida festiva al hacer clic antes de abrir el modal */
+        @keyframes giftShake {
+            0% { transform: rotate(0deg) scale(1); }
+            20% { transform: rotate(-5deg) scale(1.05); }
+            40% { transform: rotate(5deg) scale(1.08); }
+            60% { transform: rotate(-4deg) scale(1.1); }
+            80% { transform: rotate(4deg) scale(1.08); }
+            100% { transform: rotate(0deg) scale(1.05); }
+        }
+
+        .opening-animation {
+            animation: giftShake 0.55s ease-in-out;
+        }
+
+        /* Patrones decorativos para los envoltorios de regalo */
+        .pattern-dots {
+            background-image: radial-gradient(rgba(246, 224, 158, 0.22) 2px, transparent 2px);
+            background-size: 16px 16px;
+        }
+
+        .pattern-stripes {
+            background-image: repeating-linear-gradient(
+                45deg,
+                rgba(255, 255, 255, 0.04),
+                rgba(255, 255, 255, 0.04) 10px,
+                transparent 10px,
+                transparent 20px
+            );
+        }
+
+        .pattern-diamonds {
+            background-image: linear-gradient(135deg, rgba(212, 175, 55, 0.12) 25%, transparent 25%),
+                              linear-gradient(225deg, rgba(212, 175, 55, 0.12) 25%, transparent 25%);
+            background-size: 20px 20px;
+        }
+
+        /* Animación de aparición del Modal */
+        @keyframes modalPop {
+            0% { opacity: 0; transform: scale(0.88) translateY(16px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .modal-animate {
+            animation: modalPop 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Scrollbar personalizada */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #2E050D;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #8C6D1F;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="text-cream-100 font-sans antialiased selection:bg-gold-500 selection:text-burgundy-950">
+
+    <!-- Fondo de nieve animada -->
+    <canvas id="snowCanvas"></canvas>
+
+    <!-- Contenedor Principal -->
+    <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+
+        <!-- Barra Superior Discreta: Progreso y Botón de Configuración -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-8 bg-burgundy-950/60 backdrop-blur-md border border-gold-500/25 rounded-2xl px-4 py-3 shadow-lg">
+            <div class="flex items-center gap-3">
+                <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-gold-500/20 text-gold-300 border border-gold-400/40">
+                    <!-- Icono corazón -->
+                    <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                </span>
+                <div class="text-xs sm:text-sm">
+                    <span class="text-cream-200/80">Regalos descubiertos:</span>
+                    <span id="progressText" class="font-semibold text-gold-300 ml-1">0 de 24</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Indicador rápido de modo actual -->
+                <span id="modeBadge" class="hidden sm:inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-forest-800/90 text-gold-300 border border-gold-500/30">
+                    Modo Vista Previa (Todos abiertos)
+                </span>
+
+                <!-- Botón discreto de Personalizar / Configuración -->
+                <button id="openSettingsBtn" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-gold-500/15 hover:bg-gold-500/25 text-gold-300 border border-gold-400/40 transition-all cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                    </svg>
+                    <span>Personalizar</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Encabezado Romántico Personalizable -->
+        <header class="text-center max-w-3xl mx-auto mb-10 sm:mb-14">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gold-500/10 border border-gold-400/30 text-gold-300 text-xs sm:text-sm tracking-widest uppercase mb-4">
+                <span>✦</span>
+                <span>Cuenta regresiva hacia Navidad</span>
+                <span>✦</span>
+            </div>
+
+            <h1 id="mainTitle" class="font-serif text-4xl sm:text-5xl md:text-6xl font-bold text-cream-50 tracking-tight leading-tight drop-shadow-md">
+                24 Días de Amor para Ti
+            </h1>
+
+            <p id="mainSubtitle" class="mt-4 text-base sm:text-lg text-cream-200/90 font-light max-w-xl mx-auto leading-relaxed">
+                Cada día guarda una pequeña razón por la que iluminas mi vida. Abre un regalo cada día y descubre cuánto te amo.
+            </p>
+
+            <!-- Barra de progreso visual -->
+            <div class="mt-6 max-w-md mx-auto">
+                <div class="w-full h-2 bg-burgundy-950/80 rounded-full overflow-hidden border border-gold-500/20 p-0.5">
+                    <div id="progressBar" class="h-full bg-gradient-to-r from-gold-600 via-gold-400 to-gold-300 rounded-full transition-all duration-700" style="width: 0%"></div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Cuadrícula de 24 Cajas de Regalo -->
+        <main>
+            <div id="calendarGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-5">
+                <!-- Las 24 tarjetas se generan dinámicamente con JavaScript -->
+            </div>
+        </main>
+
+        <!-- Pie de página romántico -->
+        <footer class="mt-14 text-center text-xs sm:text-sm text-cream-200/60 pb-6">
+            <p class="font-serif italic text-base text-gold-300/80">“El mejor regalo de estas fiestas eres tú.”</p>
+            <p class="mt-1">Hecho con todo mi amor para ti ♥</p>
+        </footer>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: REGALO ABIERTO (FRASE DE AMOR)                               -->
+    <!-- ===================================================================== -->
+    <div id="giftModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="modal-animate relative w-full max-w-lg bg-cream-50 text-burgundy-950 rounded-3xl shadow-2xl border-2 border-gold-400 overflow-hidden">
+            <!-- Franja superior decorativa estilo cinta dorada -->
+            <div class="h-3 bg-gradient-to-r from-burgundy-800 via-gold-500 to-forest-800"></div>
+
+            <!-- Botón cerrar -->
+            <button id="closeGiftModalBtn" type="button" aria-label="Cerrar" class="absolute top-5 right-5 w-9 h-9 rounded-full bg-cream-200/80 hover:bg-cream-200 text-burgundy-900 flex items-center justify-center transition-colors cursor-pointer">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+
+            <div class="p-6 sm:p-9 text-center">
+                <!-- Etiqueta del día -->
+                <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-burgundy-900/10 text-burgundy-800 text-xs font-semibold tracking-wider uppercase mb-4">
+                    <span>Regalo del Día</span>
+                    <span id="modalDayNumber" class="font-bold text-burgundy-900">1</span>
+                    <span>de Diciembre</span>
+                </div>
+
+                <!-- Ilustración / Icono romántico SVG -->
+                <div id="modalIconContainer" class="w-20 h-20 mx-auto mb-5 rounded-2xl bg-gradient-to-br from-burgundy-800 to-burgundy-950 text-gold-300 flex items-center justify-center shadow-lg border border-gold-400/50">
+                    <!-- SVG dinámico -->
+                </div>
+
+                <!-- Mensaje romántico -->
+                <blockquote id="modalQuote" class="font-serif text-2xl sm:text-3xl font-semibold text-burgundy-950 leading-snug italic px-2">
+                    "Aquí aparecerá la frase romántica..."
+                </blockquote>
+
+                <!-- Firma / Dedicatoria -->
+                <div class="mt-6 pt-5 border-t border-cream-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <span id="modalRecipientTag" class="text-xs sm:text-sm text-burgundy-800/80 font-medium">
+                        Para el amor de mi vida ♥
+                    </span>
+
+                    <button id="celebrateAgainBtn" type="button" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-burgundy-800 hover:bg-burgundy-900 text-cream-50 text-sm font-medium shadow-md transition-all cursor-pointer">
+                        <span>Guardar en mi corazón</span>
+                        <span>♥</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: NOTIFICACIÓN DISCRETA (DÍA BLOQUEADO O MENSAJE DE ESTADO)    -->
+    <!-- ===================================================================== -->
+    <div id="toastMessage" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-3 px-5 py-3.5 rounded-2xl bg-burgundy-950/95 text-cream-50 border border-gold-400/50 shadow-2xl backdrop-blur-md max-w-md w-[92%] sm:w-auto">
+        <span class="text-gold-400 text-xl">✨</span>
+        <p id="toastText" class="text-xs sm:text-sm leading-snug"></p>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: PANEL DE PERSONALIZACIÓN Y EDICIÓN                           -->
+    <!-- ===================================================================== -->
+    <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="modal-animate relative w-full max-w-2xl max-h-[90vh] flex flex-col bg-cream-50 text-burgundy-950 rounded-3xl shadow-2xl border-2 border-gold-400 overflow-hidden">
+            <!-- Cabecera del panel -->
+            <div class="px-6 py-4 bg-burgundy-900 text-cream-50 flex items-center justify-between border-b border-gold-500/30">
+                <div>
+                    <h2 class="font-serif text-2xl font-bold text-gold-300">Personalizar Calendario</h2>
+                    <p class="text-xs text-cream-200/80">Adapta el nombre, las reglas de apertura y las 24 frases de amor</p>
+                </div>
+                <button id="closeSettingsBtn" type="button" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-cream-50 flex items-center justify-center transition-colors cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <!-- Contenido desplazable -->
+            <div class="p-6 overflow-y-auto space-y-6">
+                <!-- Sección 1: Datos generales -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="inputPartnerName" class="block text-xs font-semibold uppercase tracking-wider text-burgundy-800 mb-1.5">Nombre o apodo de tu novia</label>
+                        <input id="inputPartnerName" type="text" placeholder="Ej. Mi amor, Sofía, Princesa..." class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-cream-200 focus:border-burgundy-800 focus:outline-none text-sm text-burgundy-950">
+                    </div>
+                    <div>
+                        <label for="inputCalendarTitle" class="block text-xs font-semibold uppercase tracking-wider text-burgundy-800 mb-1.5">Título del Calendario</label>
+                        <input id="inputCalendarTitle" type="text" placeholder="24 Días de Amor para Ti" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-cream-200 focus:border-burgundy-800 focus:outline-none text-sm text-burgundy-950">
+                    </div>
+                </div>
+
+                <!-- Sección 2: Modo de apertura (Vista previa vs Fecha real) -->
+                <div class="p-4 rounded-2xl bg-cream-100 border border-cream-200">
+                    <span class="block text-xs font-semibold uppercase tracking-wider text-burgundy-800 mb-2.5">Modo de Apertura de Regalos</span>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label class="flex items-start gap-3 p-3 rounded-xl bg-white border border-cream-200 cursor-pointer hover:border-gold-500 transition-colors">
+                            <input type="radio" name="unlockMode" value="preview" class="mt-1 accent-burgundy-800">
+                            <div>
+                                <div class="text-sm font-semibold text-burgundy-950">Vista Previa (Todos disponibles)</div>
+                                <div class="text-xs text-burgundy-800/75">Permite abrir cualquier día en cualquier momento para probar o disfrutar sin esperar.</div>
+                            </div>
+                        </label>
+                        <label class="flex items-start gap-3 p-3 rounded-xl bg-white border border-cream-200 cursor-pointer hover:border-gold-500 transition-colors">
+                            <input type="radio" name="unlockMode" value="december" class="mt-1 accent-burgundy-800">
+                            <div>
+                                <div class="text-sm font-semibold text-burgundy-950">Fecha Real de Diciembre</div>
+                                <div class="text-xs text-burgundy-800/75">Solo se pueden abrir los regalos del 1 al 24 de diciembre conforme avanza el mes.</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Sección 3: Acciones rápidas de progreso -->
+                <div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-forest-800/10 border border-forest-700/20">
+                    <div>
+                        <div class="text-sm font-semibold text-forest-900">Reiniciar regalos abiertos</div>
+                        <div class="text-xs text-forest-800/80">Vuelve a envolver todas las cajas para que ella las abra desde cero.</div>
+                    </div>
+                    <button id="resetProgressBtn" type="button" class="px-4 py-2 rounded-xl bg-forest-800 hover:bg-forest-900 text-cream-50 text-xs font-semibold transition-colors cursor-pointer">
+                        Volver a envolver todo
+                    </button>
+                </div>
+
+                <!-- Sección 4: Editor de las 24 frases -->
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-burgundy-800">Editar las 24 Frases de Amor</label>
+                        <button id="restoreDefaultQuotesBtn" type="button" class="text-xs text-burgundy-800 underline hover:text-burgundy-950 cursor-pointer">
+                            Restaurar frases originales
+                        </button>
+                    </div>
+                    <div id="quotesEditorList" class="space-y-3 max-h-64 overflow-y-auto pr-1">
+                        <!-- Campos de edición generados por JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pie del panel de configuración -->
+            <div class="px-6 py-4 bg-cream-100 border-t border-cream-200 flex items-center justify-end gap-3">
+                <button id="cancelSettingsBtn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-medium text-burgundy-800 hover:bg-cream-200/70 transition-colors cursor-pointer">
+                    Cancelar
+                </button>
+                <button id="saveSettingsBtn" type="button" class="px-6 py-2.5 rounded-xl bg-burgundy-800 hover:bg-burgundy-900 text-cream-50 text-sm font-semibold shadow-md transition-all cursor-pointer">
+                    Guardar Cambios
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- LÓGICA JAVASCRIPT                                                     -->
+    <!-- ===================================================================== -->
+    <script>
+        // 1. FRASES ROMÁNTICAS PRECARGADAS (24 días originales, tiernos y festivos)
+        const DEFAULT_QUOTES = [
+            "Desde que llegaste a mi vida, cada día se siente como la mañana de Navidad. Gracias por ser mi mayor alegría.",
+            "Me encanta la forma en que tus ojos brillan cuando sonríes; iluminas incluso mis días más nublados.",
+            "Si tuviera que pedir un solo deseo este invierno, sería pasar todos los inviernos de mi vida abrazado a ti.",
+            "Eres mi lugar seguro, mi paz en medio del ruido y la persona favorita con la que quiero compartir cada instante.",
+            "Admiro tu ternura, tu fuerza y la magia con la que haces especial hasta el momento más sencillo.",
+            "Contigo aprendí que el amor verdadero no se busca, se construye día a día con risas, complicidad y cariño.",
+            "No necesito luces de Navidad cuando tengo tu sonrisa iluminando cada rincón de mi mundo.",
+            "Gracias por escucharme, por cuidarme y por hacerme sentir el hombre más afortunado del universo.",
+            "Cada recuerdo a tu lado es un tesoro que guardo en lo más profundo de mi corazón.",
+            "Tu abrazo es mi abrigo favorito contra cualquier frío del mundo.",
+            "Me enamoro un poquito más de ti cada vez que te ríes sin parar o me miras con esa dulzura única.",
+            "Eres la casualidad más bonita que el destino puso en mi camino.",
+            "Contigo, hasta una tarde tranquila viendo películas se convierte en mi plan favorito.",
+            "Gracias por inspirarme a ser mejor persona cada día simplemente siendo tú.",
+            "Si pudiera envolver todo lo que siento por ti en una caja, no cabría ni debajo del árbol más grande del mundo.",
+            "Tu voz es mi melodía navideña favorita y tu mano es la única que quiero sostener siempre.",
+            "Me encanta cómo nos entendemos con una sola mirada; somos el mejor equipo.",
+            "Prometo seguir haciéndote reír, cuidando tus sueños y celebrando cada uno de tus logros.",
+            "No importa qué tan ocupado esté el mundo afuera, cuando estoy contigo el tiempo se detiene.",
+            "Eres mi mejor regalo, hoy, en Navidad y todos los días del año.",
+            "Gracias por llenar mi vida de detalles, paciencia y un amor tan bonito y sincero.",
+            "A tu lado descubrí que hogar no es un lugar, sino cualquier sitio donde estés tú.",
+            "Falta muy poco para Navidad, pero yo ya tengo todo lo que siempre soñé: tenerte a ti.",
+            "¡Feliz Nochebuena, mi amor! Gracias por hacer de este año el más especial de mi vida. Te amo con todo mi corazón."
+        ];
+
+        // 2. ICONOS ROMÁNTICOS SVG PARA EL MODAL (Rotan según el día)
+        const ROMANTIC_ICONS = [
+            // Corazón brillante
+            `<svg class="w-10 h-10" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`,
+            // Estrella fugaz / destello
+            `<svg class="w-10 h-10" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>`,
+            // Regalo con lazo
+            `<svg class="w-10 h-10" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 12v8a2 2 0 01-2 2H6a2 2 0 01-2-2v-8m16 0H4m16 0l-1.5-4.5A2 2 0 0016.6 6H7.4a2 2 0 00-1.9 1.5L4 12m8-6v16m0-16c-1.5-3-5-3-5 0s3.5 0 5 0zm0 0c1.5-3 5-3 5 0s-3.5 0-5 0z"/></svg>`,
+            // Copo de nieve
+            `<svg class="w-10 h-10" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2v20M2 12h20m-3.07-6.93L5.07 18.93m13.86 0L5.07 5.07M12 6l-2-2m2 2l2-2m-2 14l-2 2m2-2l2 2M6 12L4 10m2 2l-2 2m14-2l2-2m-2 2l2 2"/></svg>`
+        ];
+
+        // 3. DISEÑOS VISUALES VARIADOS PARA LAS 24 CAJAS DE REGALO
+        const GIFT_STYLES = [
+            { bg: 'bg-gradient-to-br from-burgundy-800 to-burgundy-950', ribbon: 'bg-gold-400', pattern: 'pattern-dots', badge: 'bg-gold-400 text-burgundy-950' },
+            { bg: 'bg-gradient-to-br from-forest-700 to-forest-900', ribbon: 'bg-gold-400', pattern: 'pattern-stripes', badge: 'bg-cream-50 text-forest-900' },
+            { bg: 'bg-gradient-to-br from-burgundy-900 to-forest-900', ribbon: 'bg-cream-100', pattern: 'pattern-diamonds', badge: 'bg-gold-400 text-burgundy-950' },
+            { bg: 'bg-gradient-to-br from-amber-800 via-yellow-800 to-amber-950', ribbon: 'bg-burgundy-800', pattern: 'pattern-dots', badge: 'bg-cream-50 text-burgundy-900' }
+        ];
+
+        // 4. ESTADO DE LA APLICACIÓN Y LOCALSTORAGE
+        const STORAGE_KEY = 'romantic_advent_calendar_v1';
+
+        let appState = {
+            partnerName: 'Mi Amor',
+            calendarTitle: '24 Días de Amor para Ti',
+            unlockMode: 'preview', // 'preview' o 'december'
+            openedDays: [],
+            quotes: [...DEFAULT_QUOTES]
+        };
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    appState = {
+                        partnerName: parsed.partnerName || 'Mi Amor',
+                        calendarTitle: parsed.calendarTitle || '24 Días de Amor para Ti',
+                        unlockMode: parsed.unlockMode || 'preview',
+                        openedDays: Array.isArray(parsed.openedDays) ? parsed.openedDays : [],
+                        quotes: Array.isArray(parsed.quotes) && parsed.quotes.length === 24 ? parsed.quotes : [...DEFAULT_QUOTES]
+                    };
+                }
+            } catch (e) {
+                console.error('Error al leer localStorage:', e);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.error('Error al guardar en localStorage:', e);
+            }
+        }
+
+        // 5. VERIFICAR SI UN DÍA ESTÁ DISPONIBLE PARA ABRIRSE
+        function isDayAvailable(day) {
+            if (appState.unlockMode === 'preview') {
+                return true;
+            }
+            // Modo fecha real de diciembre (mes 11 en JS, donde enero=0 y diciembre=11)
+            const now = new Date();
+            const currentMonth = now.getMonth();
+            const currentDate = now.getDate();
+
+            if (currentMonth === 11 && currentDate >= day) {
+                return true;
+            }
+            return false;
+        }
+
+        // 6. RENDERIZAR ENCABEZADO Y CUADRÍCULA DE REGALOS
+        function renderApp() {
+            // Actualizar textos del encabezado
+            const titleEl = document.getElementById('mainTitle');
+            const subtitleEl = document.getElementById('mainSubtitle');
+            const modeBadge = document.getElementById('modeBadge');
+            const progressText = document.getElementById('progressText');
+            const progressBar = document.getElementById('progressBar');
+
+            titleEl.textContent = appState.calendarTitle;
+            subtitleEl.innerHTML = `Para <span class="text-gold-300 font-semibold">${escapeHTML(appState.partnerName)}</span>: cada caja guarda una pequeña razón por la que iluminas mi vida. Abre un regalo cada día y descubre cuánto te amo.`;
+
+            if (appState.unlockMode === 'preview') {
+                modeBadge.textContent = 'Modo Vista Previa (Todos disponibles)';
+            } else {
+                modeBadge.textContent = 'Modo Fecha Real (1–24 Diciembre)';
+            }
+
+            // Actualizar barra de progreso
+            const openedCount = appState.openedDays.length;
+            progressText.textContent = `${openedCount} de 24`;
+            progressBar.style.width = `${(openedCount / 24) * 100}%`;
+
+            // Renderizar las 24 cajas
+            const grid = document.getElementById('calendarGrid');
+            grid.innerHTML = '';
+
+            for (let day = 1; day <= 24; day++) {
+                const isOpened = appState.openedDays.includes(day);
+                const available = isDayAvailable(day);
+                const style = GIFT_STYLES[(day - 1) % GIFT_STYLES.length];
+
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.setAttribute('aria-label', `Día ${day}`);
+
+                if (!available && !isOpened) {
+                    // Caja bloqueada por fecha futura
+                    card.className = `gift-card locked-card aspect-square rounded-2xl p-4 flex flex-col items-center justify-center border border-cream-200/15 bg-burgundy-950/60 backdrop-blur-sm opacity-75 cursor-not-allowed`;
+                    card.innerHTML = `
+                        <span class="font-serif text-3xl sm:text-4xl font-bold text-cream-200/50">${day}</span>
+                        <div class="mt-2 flex items-center gap-1 text-[11px] text-cream-200/50">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                            <span>${day} Dic</span>
+                        </div>
+                    `;
+                } else if (isOpened) {
+                    // Caja ya abierta (muestra vista previa elegante del recuerdo)
+                    card.className = `gift-card aspect-square rounded-2xl p-3.5 flex flex-col justify-between text-left border-2 border-gold-400/70 bg-cream-50/95 text-burgundy-950 shadow-lg cursor-pointer`;
+                    card.innerHTML = `
+                        <div class="w-full flex items-center justify-between">
+                            <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-burgundy-900 text-gold-300 font-serif font-bold text-sm">${day}</span>
+                            <span class="text-burgundy-800 text-xs font-semibold flex items-center gap-1">
+                                <span>Abierto</span>
+                                <span>♥</span>
+                            </span>
+                        </div>
+                        <p class="font-serif italic text-xs sm:text-sm text-burgundy-900 line-clamp-3 leading-snug my-auto">
+                            “${escapeHTML(appState.quotes[day - 1])}”
+                        </p>
+                        <div class="text-[10px] uppercase tracking-wider text-burgundy-800/70 font-semibold text-right">
+                            Leer de nuevo →
+                        </div>
+                    `;
+                } else {
+                    // Caja cerrada lista para abrirse (con cinta de regalo y lazo)
+                    card.className = `gift-card aspect-square rounded-2xl ${style.bg} ${style.pattern} border border-gold-400/40 shadow-xl flex flex-col items-center justify-center cursor-pointer group`;
+                    card.innerHTML = `
+                        <!-- Cinta vertical del regalo -->
+                        <div class="absolute inset-y-0 left-1/2 -translate-x-1/2 w-3.5 ${style.ribbon} opacity-85 shadow-sm pointer-events-none"></div>
+                        <!-- Cinta horizontal del regalo -->
+                        <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-3.5 ${style.ribbon} opacity-85 shadow-sm pointer-events-none"></div>
+
+                        <!-- Moño / Lazo central con el número del día -->
+                        <div class="relative z-10 flex flex-col items-center">
+                            <!-- Lazo decorativo superior -->
+                            <div class="flex items-center -mb-1.5 text-gold-300 drop-shadow">
+                                <svg class="w-9 h-5 fill-current" viewBox="0 0 40 20">
+                                    <path d="M20 12 C14 2, 2 2, 4 12 C6 18, 16 15, 20 12 Z M20 12 C26 2, 38 2, 36 12 C34 18, 24 15, 20 12 Z"/>
+                                </svg>
+                            </div>
+                            <!-- Medallón con el número -->
+                            <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full ${style.badge} border-2 border-gold-300 shadow-md flex items-center justify-center transition-transform duration-300 group-hover:scale-110">
+                                <span class="font-serif text-2xl sm:text-3xl font-bold">${day}</span>
+                            </div>
+                        </div>
+
+                        <!-- Etiqueta sutil inferior -->
+                        <span class="relative z-10 mt-2.5 px-2.5 py-0.5 rounded-full bg-black/45 backdrop-blur-xs text-[10px] tracking-widest uppercase text-cream-100 border border-white/15">
+                            Abrir regalo
+                        </span>
+                    `;
+                }
+
+                card.addEventListener('click', () => handleDayClick(day, card));
+                grid.appendChild(card);
+            }
+        }
+
+        // 7. MANEJAR CLIC EN UNA CAJA
+        function handleDayClick(day, cardElement) {
+            const available = isDayAvailable(day);
+            const alreadyOpened = appState.openedDays.includes(day);
+
+            if (!available && !alreadyOpened) {
+                showToast(`Aún no es ${day} de diciembre. ¡Guarda un poquito de emoción para ese día!`);
+                return;
+            }
+
+            if (!alreadyOpened) {
+                // Animación de sacudida antes de abrir
+                cardElement.classList.add('opening-animation');
+                setTimeout(() => {
+                    appState.openedDays.push(day);
+                    saveState();
+                    renderApp();
+                    openGiftModal(day, true);
+                }, 420);
+            } else {
+                openGiftModal(day, false);
+            }
+        }
+
+        // 8. ABRIR MODAL CON LA FRASE DE AMOR Y CONFETI
+        function openGiftModal(day, triggerCelebration) {
+            const modal = document.getElementById('giftModal');
+            document.getElementById('modalDayNumber').textContent = day;
+            document.getElementById('modalQuote').textContent = `“${appState.quotes[day - 1]}”`;
+            document.getElementById('modalRecipientTag').textContent = `Para ${appState.partnerName}, con todo mi amor ♥`;
+
+            const iconIndex = (day - 1) % ROMANTIC_ICONS.length;
+            document.getElementById('modalIconContainer').innerHTML = ROMANTIC_ICONS[iconIndex];
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            if (triggerCelebration) {
+                launchRomanticConfetti();
+            }
+        }
+
+        function closeGiftModal() {
+            const modal = document.getElementById('giftModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function launchRomanticConfetti() {
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 75,
+                    spread: 70,
+                    origin: { y: 0.6 },
+                    colors: ['#D4AF37', '#F6E09E', '#8B1E3F', '#FFFFFF', '#244A36']
+                });
+            }
+        }
+
+        // 9. NOTIFICACIÓN TOAST ELEGANTE
+        let toastTimeout;
+        function showToast(message) {
+            const toast = document.getElementById('toastMessage');
+            const text = document.getElementById('toastText');
+            text.textContent = message;
+
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 3800);
+        }
+
+        // 10. PANEL DE CONFIGURACIÓN / PERSONALIZACIÓN
+        function openSettingsModal() {
+            document.getElementById('inputPartnerName').value = appState.partnerName;
+            document.getElementById('inputCalendarTitle').value = appState.calendarTitle;
+
+            const radios = document.querySelectorAll('input[name="unlockMode"]');
+            radios.forEach(r => {
+                r.checked = (r.value === appState.unlockMode);
+            });
+
+            renderQuotesEditor();
+
+            const modal = document.getElementById('settingsModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSettingsModal() {
+            const modal = document.getElementById('settingsModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function renderQuotesEditor() {
+            const list = document.getElementById('quotesEditorList');
+            list.innerHTML = '';
+
+            for (let i = 0; i < 24; i++) {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'flex items-start gap-2.5 bg-white p-2.5 rounded-xl border border-cream-200';
+                wrapper.innerHTML = `
+                    <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-burgundy-900 text-gold-300 font-serif font-bold text-xs shrink-0 mt-0.5">
+                        ${i + 1}
+                    </span>
+                    <textarea data-day-index="${i}" rows="2" class="quote-edit-input w-full text-xs sm:text-sm text-burgundy-950 bg-transparent focus:outline-none resize-none leading-relaxed">${escapeHTML(appState.quotes[i])}</textarea>
+                `;
+                list.appendChild(wrapper);
+            }
+        }
+
+        function saveSettings() {
+            const newName = document.getElementById('inputPartnerName').value.trim();
+            const newTitle = document.getElementById('inputCalendarTitle').value.trim();
+            const selectedMode = document.querySelector('input[name="unlockMode"]:checked');
+
+            appState.partnerName = newName || 'Mi Amor';
+            appState.calendarTitle = newTitle || '24 Días de Amor para Ti';
+            if (selectedMode) {
+                appState.unlockMode = selectedMode.value;
+            }
+
+            const quoteInputs = document.querySelectorAll('.quote-edit-input');
+            quoteInputs.forEach(textarea => {
+                const idx = parseInt(textarea.getAttribute('data-day-index'), 10);
+                const val = textarea.value.trim();
+                appState.quotes[idx] = val || DEFAULT_QUOTES[idx];
+            });
+
+            saveState();
+            renderApp();
+            closeSettingsModal();
+            showToast('¡Cambios guardados con amor!');
+        }
+
+        // Utilidad para escapar HTML seguro
+        function escapeHTML(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // 11. ANIMACIÓN SUTIL DE COPOS DE NIEVE EN CANVAS
+        function initSnowfall() {
+            const canvas = document.getElementById('snowCanvas');
+            const ctx = canvas.getContext('2d');
+            let width = canvas.width = window.innerWidth;
+            let height = canvas.height = window.innerHeight;
+
+            const snowflakeCount = Math.min(75, Math.floor(width / 18));
+            const snowflakes = [];
+
+            for (let i = 0; i < snowflakeCount; i++) {
+                snowflakes.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    radius: Math.random() * 2.4 + 0.8,
+                    speedY: Math.random() * 0.7 + 0.25,
+                    speedX: (Math.random() - 0.5) * 0.35,
+                    opacity: Math.random() * 0.5 + 0.2
+                });
+            }
+
+            function drawSnow() {
+                ctx.clearRect(0, 0, width, height);
+                for (let i = 0; i < snowflakes.length; i++) {
+                    const f = snowflakes[i];
+                    ctx.beginPath();
+                    ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(253, 251, 247, ${f.opacity})`;
+                    ctx.fill();
+
+                    f.y += f.speedY;
+                    f.x += f.speedX;
+
+                    if (f.y > height) {
+                        f.y = -5;
+                        f.x = Math.random() * width;
+                    }
+                    if (f.x > width) f.x = 0;
+                    if (f.x < 0) f.x = width;
+                }
+                requestAnimationFrame(drawSnow);
+            }
+
+            window.addEventListener('resize', () => {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            });
+
+            drawSnow();
+        }
+
+        // 12. EVENT LISTENERS E INICIALIZACIÓN
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            renderApp();
+            initSnowfall();
+
+            // Eventos Modal de Regalo
+            document.getElementById('closeGiftModalBtn').addEventListener('click', closeGiftModal);
+            document.getElementById('celebrateAgainBtn').addEventListener('click', () => {
+                launchRomanticConfetti();
+                setTimeout(closeGiftModal, 450);
+            });
+            document.getElementById('giftModal').addEventListener('click', (e) => {
+                if (e.target.id === 'giftModal') closeGiftModal();
+            });
+
+            // Eventos Modal de Configuración
+            document.getElementById('openSettingsBtn').addEventListener('click', openSettingsModal);
+            document.getElementById('closeSettingsBtn').addEventListener('click', closeSettingsModal);
+            document.getElementById('cancelSettingsBtn').addEventListener('click', closeSettingsModal);
+            document.getElementById('saveSettingsBtn').addEventListener('click', saveSettings);
+
+            document.getElementById('resetProgressBtn').addEventListener('click', () => {
+                appState.openedDays = [];
+                saveState();
+                renderApp();
+                showToast('Todos los regalos han vuelto a envolverse.');
+            });
+
+            document.getElementById('restoreDefaultQuotesBtn').addEventListener('click', () => {
+                appState.quotes = [...DEFAULT_QUOTES];
+                renderQuotesEditor();
+                showToast('Se han restaurado las 24 frases originales.');
+            });
+        });
+    </script>
+</body>
+</html>
